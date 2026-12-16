@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark-soft">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Work Tracker · 本地工作进度管理</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="icon" href="/static/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="/static/icon.png" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <svg class="icon-sheet" aria-hidden="true" width="0" height="0">
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1Z"/></symbol>
+    <symbol id="i-density" viewBox="0 0 24 24"><path d="M3 5h18M3 10h18M3 15h18M3 20h18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M17 17l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11M2 6l2 2 3-4M2 12l2 2 3-4M2 18l2 2 3-4"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M4 3v18h17M9 16v-6m5 6V5m5 11v-4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h6m4 0h6M4 12h10m4 0h2M4 18h2m4 0h10M10 4h4v4h-4zM14 10h4v4h-4zM6 16h4v4H6z"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-child" viewBox="0 0 24 24"><path d="M5 4v11h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 24 24"><path d="M6 3v14m0 0a2.5 2.5 0 1 0 .1 0M6 17c0-7 12-1 12-10m0 0a2.5 2.5 0 1 0-.1 0"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M15 8h1"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 3h9l9 9-9 9-9-9zM8 8h.1"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18"/></symbol>
+  </svg>
+  <div id="app" class="app-shell">
+    <!-- 顶部导航栏 -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <img src="/static/icon.png" class="brand-icon" alt="Work Tracker" />
+          <span class="brand-title">Work Tracker</span>
+        </div>
+        <nav class="main-nav" aria-label="主视图切换">
+          <button class="nav-btn active" data-view="todo" aria-pressed="true"><svg class="icon icon-list" aria-hidden="true"><use href="#i-list"/></svg>工作台</button>
+          <button class="nav-btn" data-view="weekly"><svg class="icon icon-report" aria-hidden="true"><use href="#i-report"/></svg>完成汇总</button>
+        </nav>
+      </div>
+      <div class="topbar-center">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true"><svg class="icon icon-search" aria-hidden="true"><use href="#i-search"/></svg></span>
+          <input
+            id="global-search"
+            type="search"
+            aria-label="搜索标题、Issue、分支或备注"
+            placeholder="搜索任务、Issue、分支或备注…"
+            autocomplete="off"
+          />
+          <kbd>Ctrl K</kbd>
+          <button id="clear-search-btn" class="icon-clear hidden" title="清除搜索"><svg class="icon icon-close" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-new-task" class="btn btn-primary" title="新建任务 (快捷键 N)"><svg class="icon icon-plus" aria-hidden="true"><use href="#i-plus"/></svg>新建任务</button>
+        <button id="btn-theme-toggle" class="btn btn-ghost btn-icon" title="切换深色/浅色主题" aria-label="切换主题"><svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
+        <button id="btn-trash" class="btn btn-ghost btn-icon" title="回收站" aria-label="回收站"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
+        <button class="nav-btn" data-view="settings" title="设置" aria-label="设置"><svg class="icon icon-settings" aria-hidden="true"><use href="#i-settings"/></svg></button>
+      </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="main-content">
+      <!-- 视图 1: Current Todo -->
+      <section id="view-todo" class="view-section active">
+        <div class="toolbar">
+          <div class="bucket-tabs" role="group" aria-label="工作区">
+            <button class="bucket-tab" data-bucket="today" title="跨工作区查看置顶、到期、阻塞和待补 Case 的任务">
+              今日关注 <span class="badge" id="badge-today">0</span>
+            </button>
+            <button class="bucket-tab active" data-bucket="active">
+              当前活跃 <span class="badge" id="badge-active">0</span>
+            </button>
+            <button class="bucket-tab" data-bucket="waiting">
+              等待阻塞 <span class="badge" id="badge-waiting">0</span>
+            </button>
+            <button class="bucket-tab" data-bucket="backlog">
+              待办池 <span class="badge" id="badge-backlog">0</span>
+            </button>
+          </div>
+
+          <div class="toolbar-controls">
+            <div class="segmented" role="group" aria-label="分组方式">
+              <button class="seg-btn active" data-group="domain">按领域</button>
+              <button class="seg-btn" data-group="status">按状态</button>
+              <button class="seg-btn" data-group="project">按长期项目</button>
+            </div>
+
+            <select id="filter-domain" class="select-sm" title="按领域筛选">
+              <option value="">全部领域</option>
+            </select>
+
+            <select id="filter-branch" class="select-sm" title="按未合入分支筛选">
+              <option value="">全部分支</option>
+              <option value="__unmerged__">仅看有未合入分支</option>
+            </select>
+
+            <label class="toggle-chip" title="仅显示阻塞项或等待项">
+              <input type="checkbox" id="filter-blocked" />
+              <span>仅看阻塞</span>
+            </label>
+
+            <button id="btn-density" class="btn btn-ghost btn-icon" title="切换紧凑模式" aria-label="紧凑模式" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-density"/></svg>
+            </button>
+            <button id="btn-reset-filters" class="btn btn-ghost btn-sm hidden">重置筛选</button>
+          </div>
+        </div>
+
+        <div id="todo-list-container" class="todo-list-container"></div>
+      </section>
+
+      <!-- 视图 2: Done 汇总（按周 / 按月 / 按年 / 自定义时间段） -->
+      <section id="view-weekly" class="view-section">
+        <div class="weekly-header">
+          <div class="week-nav">
+            <div class="segmented" role="group" aria-label="时间维度">
+              <button class="seg-btn active" data-period-type="week">按周</button>
+              <button class="seg-btn" data-period-type="month">按月</button>
+              <button class="seg-btn" data-period-type="year">按年</button>
+              <button class="seg-btn" data-period-type="custom">自定义</button>
+            </div>
+
+            <div id="period-step-controls" class="period-step-controls">
+              <button id="btn-period-prev" class="btn btn-secondary btn-sm">← 上一周</button>
+              <button id="btn-period-curr" class="btn btn-ghost btn-sm">本周</button>
+              <button id="btn-period-next" class="btn btn-secondary btn-sm">下一周 →</button>
+            </div>
+
+            <div id="period-custom-controls" class="period-custom-controls hidden">
+              <input id="done-custom-start" type="date" class="select-sm" aria-label="开始日期" />
+              <span class="muted">至</span>
+              <input id="done-custom-end" type="date" class="select-sm" aria-label="结束日期" />
+            </div>
+
+            <span id="week-range-label" class="week-label"></span>
+          </div>
+
+          <div class="weekly-actions">
+            <div class="segmented" role="group" aria-label="汇总分组方式">
+              <button class="seg-btn active" data-done-group="domain">按领域</button>
+              <button class="seg-btn" data-done-group="status">按状态</button>
+              <button class="seg-btn" data-done-group="project">按长期项目</button>
+            </div>
+            <div class="segmented" role="group" aria-label="导出详略模式">
+              <button class="seg-btn active" data-weekly-mode="concise">简洁版</button>
+              <button class="seg-btn" data-weekly-mode="detailed">详细版</button>
+            </div>
+            <button id="btn-copy-markdown" class="btn btn-primary btn-sm">复制 Markdown（飞书兼容）</button>
+            <button id="btn-export-week-md" class="btn btn-secondary btn-sm">导出当前 .md</button>
+          </div>
+        </div>
+
+        <div id="weekly-stats" class="weekly-stats"></div>
+        <details id="report-preview" class="report-preview">
+          <summary>Markdown 预览 · 与复制及导出内容一致</summary>
+          <pre id="report-text" tabindex="0"></pre>
+        </details>
+        <div id="weekly-content" class="weekly-content"></div>
+      </section>
+
+      <!-- 视图 3: 设置 -->
+      <section id="view-settings" class="view-section">
+        <div class="settings-grid">
+          <!-- 领域管理 -->
+          <div class="settings-card">
+            <div class="card-header">
+              <div>
+                <h3>领域管理</h3>
+                <p class="muted">自定义任务领域名称、颜色与展示顺序；删除已有任务的领域时会强制迁移或归入“未分类”。</p>
+              </div>
+            </div>
+            <div id="settings-domain-list" class="domain-editor-list"></div>
+            <div class="inline-form">
+              <input id="new-domain-color" type="color" value="#6366f1" class="color-input" title="选择颜色" />
+              <input id="new-domain-name" type="text" placeholder="新领域名称，如：性能优化" class="input" />
+              <button id="btn-add-domain" class="btn btn-primary btn-sm">+ 添加领域</button>
+            </div>
+          </div>
+
+          <!-- Issue 链接规则 -->
+          <div class="settings-card">
+            <div class="card-header">
+              <div>
+                <h3>Issue 规则配置</h3>
+                <p class="muted">支持 <code>{project}</code> 与 <code>{id}</code> 占位符，输入纯数字时自动补默认项目前缀。</p>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="cfg-url-template">链接模板 (url_template)</label>
+              <input id="cfg-url-template" type="text" class="input" placeholder="留空只显示单号，例如模板可填 https://jira.example.com/browse/{id}" />
+            </div>
+            <div class="form-group">
+              <label for="cfg-default-project">默认项目前缀 (default_project)</label>
+              <input id="cfg-default-project" type="text" class="input" style="max-width: 220px;" />
+            </div>
+            <div class="form-group">
+              <label for="cfg-issue-test">实时解析预览</label>
+              <input id="cfg-issue-test" type="text" class="input" value="123" placeholder="输入 123、DEMO-123 或完整 URL 测试" />
+              <div id="cfg-issue-preview" class="issue-preview-box"></div>
+            </div>
+            <div class="card-footer-actions">
+              <button id="btn-save-issue-cfg" class="btn btn-primary btn-sm">保存 Issue 配置</button>
+            </div>
+          </div>
+
+          <!-- 常用分支配置 -->
+          <div class="settings-card">
+            <div class="card-header">
+              <div>
+                <h3>常用分支配置</h3>
+                <p class="muted">新建任务或在详情抽屉中可一键点选添加常用目标分支。</p>
+              </div>
+            </div>
+            <div id="settings-branch-list" class="chip-list"></div>
+            <div class="inline-form">
+              <input id="new-preset-branch" type="text" class="input" placeholder="输入分支名，如 release/2.x" />
+              <button id="btn-add-preset-branch" class="btn btn-primary btn-sm">+ 添加分支</button>
+            </div>
+          </div>
+
+          <!-- 界面偏好与数据维护 -->
+          <div class="settings-card">
+            <div class="card-header">
+              <div>
+                <h3>界面偏好与数据维护</h3>
+                <p class="muted">数据以 UTF-8 明文 JSON 保存在本地 <code>data/</code> 目录，请勿提交到公开仓库。</p>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="cfg-theme">界面主题</label>
+              <select id="cfg-theme" class="input" style="max-width: 240px;">
+                <option value="dark-soft">护眼深色 (dark-soft)</option>
+                <option value="light">雾青浅色 (light)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="cfg-default-group">默认分组方式</label>
+              <select id="cfg-default-group" class="input" style="max-width: 240px;">
+                <option value="domain">按领域</option>
+                <option value="status">按状态</option>
+                <option value="project">按长期项目</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="checkbox-row">
+                <input type="checkbox" id="cfg-auto-done" />
+                <span>多分支任务全部分支均标为「已合入」时，自动将主任务置为已完成 (Done)</span>
+              </label>
+            </div>
+            <div class="card-footer-actions">
+              <button id="btn-shortcuts" class="btn btn-secondary btn-sm">快捷键帮助</button>
+              <button id="btn-save-ui-cfg" class="btn btn-primary btn-sm">保存界面偏好</button>
+            </div>
+            <div class="divider"></div>
+            <a class="btn btn-secondary btn-sm" href="#backup-center">管理备份与恢复 ↓</a>
+            <div class="maintenance-actions">
+              <button id="btn-export-all-md" class="btn btn-secondary btn-sm">一键导出全量 Markdown 归档</button>
+              <button id="btn-cleanup-assets" class="btn btn-secondary btn-sm">清理孤儿图片</button>
+            </div>
+            <div id="maintenance-result" class="muted small-note"></div>
+          </div>
+        </div>
+        <section id="backup-center" class="settings-card" aria-labelledby="backup-title">
+          <div class="backup-heading">
+            <div><h2 id="backup-title">备份管理中心</h2>
+              <p class="muted">本机备份保存在 <code>data/backups/</code>，包含已保存任务、设置和关联截图。ZIP 未加密，不含回收站。</p>
+            </div>
+            <span id="backup-health" role="status">正在读取…</span>
+          </div>
+          <div id="backup-stats"></div>
+          <p id="backup-check-time" class="muted"></p>
+          <div class="backup-controls">
+            <button id="backup-now" class="btn btn-primary btn-sm">立即备份</button>
+            <button id="backup-download" class="btn btn-secondary btn-sm">下载当前 ZIP</button>
+            <button id="backup-select" class="btn btn-secondary btn-sm">导入并恢复…</button>
+            <input type="file" id="backup-file" class="hidden" accept=".zip,application/zip" />
+            <button id="backup-verify" class="btn btn-secondary btn-sm">完整性检查</button>
+            <button id="backup-refresh" class="btn btn-ghost btn-sm">刷新</button>
+          </div>
+          <p id="backup-status" role="status"></p>
+          <details id="backup-policy">
+            <summary>自动备份策略</summary>
+            <form id="backup-policy-form"></form>
+          </details>
+          <div class="backup-heading">
+            <h3>备份历史</h3>
+            <select id="backup-filter" class="select-sm" aria-label="筛选备份类型"><option value="">全部类型</option></select>
+          </div>
+          <div id="backup-history"></div>
+          <p class="muted">本机手动备份、恢复前快照需自行清理。请定期下载一份到其他可信设备，单份 ZIP 及解压内容各限 256 MiB。</p>
+        </section>
+      </section>
+    </main>
+
+    <!-- 右侧任务详情抽屉 -->
+    <aside id="task-drawer" class="drawer hidden" aria-label="任务详情">
+      <div class="drawer-header">
+        <div class="drawer-header-left">
+          <span id="drawer-type-badge" class="pill pill-muted">任务</span>
+          <span id="drawer-save-status" class="save-indicator" role="status">已同步</span>
+        </div>
+        <button id="btn-close-drawer" class="btn btn-ghost btn-icon" title="关闭 (Esc)"><svg class="icon icon-close" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="drawer-body" class="drawer-body"></div>
+      <div class="drawer-footer">
+        <button id="btn-delete-task" class="btn btn-danger btn-sm">移入回收站</button>
+        <div class="drawer-footer-right">
+          <button id="btn-drawer-done-toggle" class="btn btn-secondary btn-sm"></button>
+          <button id="btn-drawer-save" class="btn btn-primary btn-sm">保存更改</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 分支状态行内弹出菜单 -->
+    <div id="branch-popover" class="popover hidden" role="menu"></div>
+
+    <!-- 行内快速添加 Todo 弹出框 -->
+    <div id="todo-popover" class="popover todo-popover hidden" role="dialog" aria-label="快速添加 Todo"></div>
+
+    <!-- 通用模态框容器 -->
+    <div id="modal-backdrop" class="modal-backdrop hidden">
+      <div id="modal-dialog" class="modal-dialog" aria-labelledby="modal-title" role="dialog" aria-modal="true"></div>
+    </div>
+
+    <!-- 图片大图预览 Lightbox -->
+    <div id="lightbox" class="lightbox hidden">
+      <button id="lightbox-close" class="lightbox-close" title="关闭 (Esc)"><svg class="icon icon-close" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <img id="lightbox-img" src="" alt="截图预览" />
+      <div id="lightbox-caption" class="lightbox-caption"></div>
+    </div>
+
+    <!-- Toast 提示区 -->
+    <div aria-live="polite" id="toast-container" class="toast-container"></div>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

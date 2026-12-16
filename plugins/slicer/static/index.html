@@ -1,0 +1,137 @@
+<div class="slicer-layout">
+  <div class="settings-card slicer-panel">
+    <div class="card-header">
+      <div>
+        <h3>代码长图切分</h3>
+        <p class="muted">支持拖拽图片、点击选图或直接按 <code>Ctrl + V</code> 粘贴长图；导出无损 PNG、PDF，或在 Windows 分批复制。</p>
+      </div>
+      <button id="sl-btn-run" class="btn btn-primary" disabled>开始切分</button>
+    </div>
+
+    <div id="sl-dropzone" class="slicer-dropzone" tabindex="0">
+      <div class="slicer-dropzone-main">
+        <strong>拖拽长图到此处，或直接 Ctrl + V 粘贴剪贴板图片</strong>
+        <span id="sl-source-info" class="muted">未导入图片 · 推荐使用无损 PNG</span>
+      </div>
+      <button id="sl-btn-choose" type="button" class="btn btn-secondary btn-sm">选择本地图片</button>
+      <input id="sl-file-input" type="file" class="hidden" accept="image/*" />
+    </div>
+
+    <div class="slicer-config-grid">
+      <div class="form-group">
+        <label for="sl-delivery-mode">切分尺寸模式</label>
+        <select id="sl-delivery-mode" class="input">
+          <option value="direct" selected>直接发图模式（约 30–50 行 / 1000px，推荐）</option>
+          <option value="pdf">PDF 模式（约 25–35 行 / 760px，补偿精度）</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="sl-name-strategy">文件名保留策略</label>
+        <select id="sl-name-strategy" class="input">
+          <option value="banner" selected>首张顶部拼接高对比度横幅（File: ...）</option>
+          <option value="topbar">仅首张保留原图编辑器顶栏</option>
+          <option value="none">不处理文件名</option>
+        </select>
+      </div>
+
+      <div id="sl-banner-opts" class="form-group slicer-span-2">
+        <label for="sl-file-label">横幅文件名（如 path/to/foo.cpp，留空可自动提取图片文件名）</label>
+        <div class="slicer-inline-row">
+          <input id="sl-file-label" class="input" type="text" placeholder="例如：src/elab/static_eval.cpp" />
+          <label class="toggle-chip">
+            <input id="sl-auto-filename" type="checkbox" checked />
+            <span>自动提取图片名</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="sl-topbar-opts" class="form-group slicer-span-2 hidden">
+        <label for="sl-header-height">原图编辑器顶栏高度（px，建议 30–60）</label>
+        <input id="sl-header-height" class="input" type="number" min="0" max="200" value="44" />
+      </div>
+
+      <div class="form-group">
+        <label for="sl-crop-mode">有效区横向裁剪</label>
+        <select id="sl-crop-mode" class="input">
+          <option value="auto-per-slice" selected>先分块再逐块独立裁边（宽块宽、窄块窄，推荐）</option>
+          <option value="auto">全局统一自动裁边（所有切片等宽）</option>
+          <option value="manual">手动指定左右裁剪像素</option>
+          <option value="none">不裁剪（保留原图宽度）</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="sl-target-height">单片目标高度（px）</label>
+        <input id="sl-target-height" class="input" type="number" min="300" max="2400" step="20" value="1000" />
+      </div>
+
+      <div id="sl-manual-crop-opts" class="form-group slicer-span-2 hidden">
+        <label>手动左右裁剪边距（px）</label>
+        <div class="slicer-inline-row">
+          <input id="sl-crop-left" class="input" type="number" min="0" value="0" placeholder="左侧裁去 px" />
+          <input id="sl-crop-right" class="input" type="number" min="0" value="0" placeholder="右侧裁去 px" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="sl-overlap">垂直重叠高度（px，约 2–3 行）</label>
+        <input id="sl-overlap" class="input" type="number" min="0" max="200" step="5" value="60" />
+      </div>
+
+      <div class="form-group">
+        <label for="sl-batch-size">每批复制张数</label>
+        <input id="sl-batch-size" class="input" type="number" min="1" max="10" value="10" />
+      </div>
+
+      <div class="form-group slicer-span-2">
+        <label class="toggle-chip">
+          <input id="sl-smart-seam" type="checkbox" checked />
+          <span>启用智能寻缝（在目标切分线附近扫描纯背景行间隙下刀，尽量避开文字笔画）</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="sl-crop-preview-wrap" class="slicer-crop-preview hidden">
+      <div class="slicer-crop-preview-head">
+        <strong>裁切与切片框预览（红=丢弃区域 · 黄=底部裁空 · 蓝/绿交替框=各切片实际范围，叠框即重叠区）</strong>
+        <span id="sl-crop-preview-meta" class="muted"></span>
+      </div>
+      <div class="slicer-compare-grid">
+        <div class="slicer-compare-col">
+          <div class="slicer-compare-title">BEFORE · 原图标注总览（可滚动）</div>
+          <div id="sl-overview-scroll" class="slicer-overview-scroll"></div>
+        </div>
+        <div class="slicer-compare-col">
+          <div id="sl-after-title" class="slicer-compare-title">AFTER · 切分结果预览（点击开始切分后生成）</div>
+          <div id="sl-grid" class="slicer-after-scroll">
+            <div class="muted small-note">调整参数后左侧会实时更新红/黄/绿/青参考线，点击「开始切分」即可在右侧对照查看全部无损切片。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p id="sl-status" class="muted slicer-status" role="status">请先拖拽、选择或 Ctrl+V 粘贴一张代码长图。</p>
+  </div>
+
+  <div id="sl-results" class="settings-card slicer-results hidden">
+    <div class="card-header">
+      <div>
+        <h3>切分结果</h3>
+        <p id="sl-summary-dir" class="muted"></p>
+      </div>
+      <div class="slicer-delivery-actions">
+        <button id="sl-btn-copy-next" class="btn btn-primary btn-sm" disabled>复制第 1 批 (Enter)</button>
+        <button id="sl-btn-export-pdf" disabled class="btn btn-secondary btn-sm">导出无损 PDF（一页一图）</button>
+      </div>
+    </div>
+
+    <div id="sl-summary" class="weekly-stats"></div>
+
+    <div class="slicer-batch-box">
+      <div id="sl-batch-list" class="slicer-batch-list"></div>
+      <p id="sl-batch-feedback" class="muted small-note" role="status"></p>
+    </div>
+
+  </div>
+</div>

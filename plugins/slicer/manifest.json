@@ -1,0 +1,9 @@
+{
+  "id": "slicer",
+  "name": "长图切分",
+  "version": "1.0.0",
+  "api_version": 1,
+  "description": "智能裁剪代码长图，分批复制 PNG 或导出无损 PDF。",
+  "icon_path": "M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2",
+  "frontend": {"entry": "main.js", "template": "index.html", "style": "style.css"}
+}

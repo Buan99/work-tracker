@@ -1,0 +1,25 @@
+# 个人配置与本地工作数据（首次启动由 server.py 自动生成，禁止提交到代码仓库）
+data/
+
+# Python & 系统缓存
+__pycache__/
+*.py[cod]
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 工作台导出的个人备份
+work-tracker-*.zip
+before-restore-*.zip
+
+# Codex 本地工作记录
+/codex_changed.md
+/codex_changed_log/
+
+# 本地环境配置与凭据
+.env
+.env.*
+!.env.example
+*.pem
+*.key
